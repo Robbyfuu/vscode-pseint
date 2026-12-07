@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Resaltado de sintaxis PSeInt en bloques de código Markdown (`psc`, `pseint`) tanto en el editor (gramática TextMate inyectada) como en la vista previa (`markdown.markdownItPlugins`).
+- Botón CodeLens sobre bloques de código PSeInt en Markdown para ejecutarlos directamente (usa el ejecutable oficial de PSeInt si está disponible, o el intérprete embebido como respaldo).
+- Alias `psc` agregado al lenguaje `pseint`.
 
 ## [0.6.6] - 2026-04-26
 ### Added

@@ -1,8 +1,14 @@
 import * as vscode from "vscode";
 import * as path from "path";
 import * as fs from "fs";
+import * as os from "os";
 import { interpretSource, PSeIntError } from "./interpreter";
 import { VSCodeIO } from "./interpreter/runtime";
+import {
+  extendMarkdownIt,
+  parseMarkdownPseintBlocks,
+  prepareMarkdownSnippet,
+} from "./markdown";
 
 const PSEINT_TERMINAL_NAME = "PSeInt";
 
@@ -101,6 +107,117 @@ async function runPseintFile(uri?: vscode.Uri) {
   terminal.sendText(command);
 }
 
+async function runCodeWithInterpreter(
+  source: string,
+  label: string,
+  documentUri?: vscode.Uri
+) {
+  if (!pseintOutputChannel) {
+    pseintOutputChannel = vscode.window.createOutputChannel("PSeInt - Intérprete");
+  }
+
+  runtimeDiagnostics?.clear();
+  pseintOutputChannel.clear();
+  pseintOutputChannel.show(true);
+  pseintOutputChannel.appendLine("═══ Ejecutando: " + label + " ═══\n");
+
+  const io = new VSCodeIO(pseintOutputChannel);
+
+  try {
+    await interpretSource(source, io);
+    pseintOutputChannel.appendLine("\n═══ Ejecución completada ═══");
+  } catch (error) {
+    if (error instanceof PSeIntError) {
+      pseintOutputChannel.appendLine(`\n❌ ${error.message}`);
+      if (runtimeDiagnostics && documentUri) {
+        const range = new vscode.Range(error.line - 1, 0, error.line - 1, 1000);
+        runtimeDiagnostics.set(documentUri, [
+          new vscode.Diagnostic(range, error.message, vscode.DiagnosticSeverity.Error),
+        ]);
+      }
+    } else {
+      pseintOutputChannel.appendLine(`\n❌ Error inesperado: ${error}`);
+    }
+  }
+}
+
+class MarkdownPseintCodeLensProvider implements vscode.CodeLensProvider {
+  provideCodeLenses(document: vscode.TextDocument): vscode.CodeLens[] {
+    const blocks = parseMarkdownPseintBlocks(document.getText());
+    const lenses: vscode.CodeLens[] = [];
+    const hasPseintBinary = Boolean(findPseintExecutable());
+
+    for (const block of blocks) {
+      if (!block.code.trim()) continue;
+      const range = new vscode.Range(block.startLine, 0, block.startLine, 0);
+      const label = `${path.basename(document.fileName)}:${block.startLine + 1}`;
+
+      if (hasPseintBinary) {
+        lenses.push(
+          new vscode.CodeLens(range, {
+            title: "$(play) Ejecutar PSeInt",
+            tooltip: "Ejecutar este bloque en el terminal con PSeInt",
+            command: "pseint.runMarkdownBlock",
+            arguments: [block.code, label],
+          })
+        );
+      } else {
+        lenses.push(
+          new vscode.CodeLens(range, {
+            title: "$(debug-start) Intérprete",
+            tooltip: "Ejecutar este bloque con el intérprete embebido",
+            command: "pseint.runMarkdownBlockInterpreter",
+            arguments: [block.code, label],
+          })
+        );
+      }
+    }
+
+    return lenses;
+  }
+}
+
+async function runMarkdownBlock(code?: string, label?: string) {
+  if (typeof code !== "string" || !code.trim()) {
+    vscode.window.showWarningMessage("El bloque de código PSeInt está vacío.");
+    return;
+  }
+
+  const prepared = prepareMarkdownSnippet(code);
+  const pseintPath = findPseintExecutable();
+
+  if (!pseintPath) {
+    return runCodeWithInterpreter(prepared, label || "Markdown snippet");
+  }
+
+  const safeName = (label || "snippet").replace(/[^a-zA-Z0-9._-]/g, "_");
+  const tmpFile = path.join(os.tmpdir(), `pseint-md-${safeName}.psc`);
+  fs.writeFileSync(tmpFile, prepared, "utf8");
+
+  const config = vscode.workspace.getConfiguration("pseint");
+  const args = config.get<string[]>("runArgs") || ["--nouser"];
+  const terminal = getOrCreateTerminal();
+
+  if (config.get<boolean>("clearTerminalBeforeRun")) {
+    const isWin = process.platform === "win32";
+    terminal.sendText(isWin ? "cls" : "clear");
+  }
+
+  const command = `"${pseintPath}" ${args.join(" ")} "${tmpFile}"`;
+  terminal.show(true);
+  terminal.sendText(command);
+}
+
+async function runMarkdownBlockInterpreter(code?: string, label?: string) {
+  if (typeof code !== "string" || !code.trim()) {
+    vscode.window.showWarningMessage("El bloque de código PSeInt está vacío.");
+    return;
+  }
+
+  const prepared = prepareMarkdownSnippet(code);
+  return runCodeWithInterpreter(prepared, label || "Markdown snippet");
+}
+
 async function runWithInterpreter(uri?: vscode.Uri) {
   const editor = vscode.window.activeTextEditor;
   if (!uri && !editor) {
@@ -122,36 +239,11 @@ async function runWithInterpreter(uri?: vscode.Uri) {
     await editor.document.save();
   }
 
-  if (!pseintOutputChannel) {
-    pseintOutputChannel = vscode.window.createOutputChannel("PSeInt - Intérprete");
-  }
-
-  runtimeDiagnostics?.clear();
-  pseintOutputChannel.clear();
-  pseintOutputChannel.show(true);
-  pseintOutputChannel.appendLine(
-    "═══ Ejecutando: " + path.basename(document.fileName) + " ═══\n"
+  return runCodeWithInterpreter(
+    document.getText(),
+    path.basename(document.fileName),
+    document.uri
   );
-
-  const source = document.getText();
-  const io = new VSCodeIO(pseintOutputChannel);
-
-  try {
-    await interpretSource(source, io);
-    pseintOutputChannel.appendLine("\n═══ Ejecución completada ═══");
-  } catch (error) {
-    if (error instanceof PSeIntError) {
-      pseintOutputChannel.appendLine(`\n❌ ${error.message}`);
-      if (runtimeDiagnostics) {
-        const range = new vscode.Range(error.line - 1, 0, error.line - 1, 1000);
-        runtimeDiagnostics.set(document.uri, [
-          new vscode.Diagnostic(range, error.message, vscode.DiagnosticSeverity.Error),
-        ]);
-      }
-    } else {
-      pseintOutputChannel.appendLine(`\n❌ Error inesperado: ${error}`);
-    }
-  }
 }
 
 function provideDiagnostics(
@@ -278,6 +370,31 @@ export function activate(context: vscode.ExtensionContext) {
     })
   );
 
+  context.subscriptions.push(
+    vscode.commands.registerCommand(
+      "pseint.runMarkdownBlock",
+      (code?: string, label?: string) => {
+        return runMarkdownBlock(code, label);
+      }
+    )
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand(
+      "pseint.runMarkdownBlockInterpreter",
+      (code?: string, label?: string) => {
+        return runMarkdownBlockInterpreter(code, label);
+      }
+    )
+  );
+
+  context.subscriptions.push(
+    vscode.languages.registerCodeLensProvider(
+      { language: "markdown" },
+      new MarkdownPseintCodeLensProvider()
+    )
+  );
+
   context.subscriptions.push(diagnosticCollection);
 
   if (vscode.window.activeTextEditor) {
@@ -304,6 +421,10 @@ export function activate(context: vscode.ExtensionContext) {
       diagnosticCollection.delete(doc.uri);
     })
   );
+
+  return {
+    extendMarkdownIt,
+  };
 }
 
 export function deactivate() {}
