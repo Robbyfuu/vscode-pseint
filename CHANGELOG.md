@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Resaltado de sintaxis PSeInt en bloques de código Markdown (`psc`, `pseint`) tanto en el editor (gramática TextMate inyectada) como en la vista previa (`markdown.markdownItPlugins`).
 - Botón CodeLens sobre bloques de código PSeInt en Markdown para ejecutarlos directamente (usa el ejecutable oficial de PSeInt si está disponible, o el intérprete embebido como respaldo).
 - Alias `psc` agregado al lenguaje `pseint`.
+### Fixed
+- Ejecución en PowerShell (Windows) ahora incluye el operador `&` antes de rutas entre comillas (resuelve #1).
+- Diagnósticos de bloques ahora reconocen cierres con espacio (`Fin Algoritmo`, `Fin Si`, `Fin Mientras`, `Fin Para`, `Fin Según`, `Fin Proceso`, `Fin Función`, `Fin SubProceso`), `FinSegún` acentuado y comentarios `//` al final de línea.
+- Detección automática en Linux prioriza `bin/pseint` en instalaciones del paquete oficial (`~/.local/share/pseint/bin/pseint`, `~/pseint/bin/pseint`, `/opt/pseint/bin/pseint`).
 
 ## [0.6.6] - 2026-04-26
 ### Added

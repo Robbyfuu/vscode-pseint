@@ -115,7 +115,7 @@
     },
     "block-end": {
       "name": "keyword.control.end.pseint",
-      "match": "(?i)\\b(FinProceso|FinAlgoritmo|Fin[Pp]roceso|Fin[Aa]lgoritmo|FinFuncion|Fin[Ff]unci[oó]n|FinSubProceso|Fin[Ss]ub[Pp]roceso)\\b"
+      "match": "(?i)\\b(Fin\\s*Proceso|Fin\\s*Algoritmo|Fin\\s*Funci[oó]n|Fin\\s*Sub\\s*Proceso)\\b"
     },
     "control-conditional": {
       "patterns": [
@@ -133,7 +133,7 @@
         },
         {
           "name": "keyword.control.endif.pseint",
-          "match": "(?i)\\b(FinSi|Fin[Ss]i)\\b"
+          "match": "(?i)\\b(Fin\\s*Si)\\b"
         }
       ]
     },
@@ -153,7 +153,7 @@
         },
         {
           "name": "keyword.control.endfor.pseint",
-          "match": "(?i)\\b(FinPara|Fin[Pp]ara)\\b"
+          "match": "(?i)\\b(Fin\\s*Para)\\b"
         },
         {
           "name": "keyword.control.while.pseint",
@@ -165,7 +165,7 @@
         },
         {
           "name": "keyword.control.endwhile.pseint",
-          "match": "(?i)\\b(FinMientras|Fin[Mm]ientras)\\b"
+          "match": "(?i)\\b(Fin\\s*Mientras)\\b"
         },
         {
           "name": "keyword.control.repeat.pseint",
@@ -193,7 +193,7 @@
         },
         {
           "name": "keyword.control.endswitch.pseint",
-          "match": "(?i)\\b(FinSegun|Fin[Ss]egun|Fin[Ss]eg[uú]n)\\b"
+          "match": "(?i)\\b(Fin\\s*Seg[uú]n)\\b"
         }
       ]
     },
