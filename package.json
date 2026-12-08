@@ -35,7 +35,8 @@
     "programación"
   ],
   "activationEvents": [
-    "onLanguage:pseint"
+    "onLanguage:pseint",
+    "onLanguage:markdown"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -45,6 +46,7 @@
         "aliases": [
           "PSeInt",
           "pseint",
+          "psc",
           "Pseudocódigo",
           "pseudocodigo"
         ],
@@ -63,8 +65,19 @@
         "language": "pseint",
         "scopeName": "source.pseint",
         "path": "./syntaxes/pseint.tmLanguage.json"
+      },
+      {
+        "scopeName": "markdown.pseint.codeblock",
+        "path": "./syntaxes/markdown.pseint.tmLanguage.json",
+        "injectTo": [
+          "text.html.markdown"
+        ],
+        "embeddedLanguages": {
+          "meta.embedded.block.pseint": "pseint"
+        }
       }
     ],
+    "markdown.markdownItPlugins": true,
     "snippets": [
       {
         "language": "pseint",
@@ -83,9 +96,31 @@
         "title": "Ejecutar con intérprete embebido",
         "icon": "$(debug-start)",
         "category": "PSeInt"
+      },
+      {
+        "command": "pseint.runMarkdownBlock",
+        "title": "Ejecutar bloque PSeInt en Markdown",
+        "icon": "$(play)",
+        "category": "PSeInt"
+      },
+      {
+        "command": "pseint.runMarkdownBlockInterpreter",
+        "title": "Ejecutar bloque PSeInt con intérprete embebido",
+        "icon": "$(debug-start)",
+        "category": "PSeInt"
       }
     ],
     "menus": {
+      "commandPalette": [
+        {
+          "command": "pseint.runMarkdownBlock",
+          "when": "false"
+        },
+        {
+          "command": "pseint.runMarkdownBlockInterpreter",
+          "when": "false"
+        }
+      ],
       "editor/title/run": [
         {
           "command": "pseint.run",
