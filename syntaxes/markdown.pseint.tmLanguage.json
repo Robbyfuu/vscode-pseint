@@ -10,16 +10,16 @@
   "repository": {
     "fenced_code_block_pseint": {
       "name": "markup.fenced_code.block.markdown",
-      "begin": "(^|\\G)(\\s*)(`{3,}|~{3,})\\s*(?i:(psc|pseint)((\\s+|:|,|\\{|\\?)[^`~]*)?$)",
-      "end": "(^|\\G)(\\2|\\s{0,3})(\\3)\\s*$",
+      "begin": "(^|\\G)(\\s*)((`|~)\\4{2,})\\s*(?i:(psc|pseint)((\\s+|:|,|\\{|\\?)[^`~]*)?$)",
+      "end": "(^|\\G)(\\2|\\s{0,3})(\\3\\4*)\\s*$",
       "beginCaptures": {
         "3": {
           "name": "punctuation.definition.markdown"
         },
-        "4": {
+        "5": {
           "name": "fenced_code.block.language.markdown"
         },
-        "5": {
+        "6": {
           "name": "fenced_code.block.language.attributes.markdown"
         }
       },

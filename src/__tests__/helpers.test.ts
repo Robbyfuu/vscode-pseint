@@ -29,29 +29,29 @@ describe("isPowerShell & buildRunCommand", () => {
     expect(isPowerShell("", "linux")).toBe(false);
   });
 
-  it("antepone '& ' en PowerShell para rutas con espacios", () => {
+  it("antepone '& ' y escapa argumentos en PowerShell para rutas con espacios o metacaracteres", () => {
     const cmd = buildRunCommand(
       "C:\\Program Files (x86)\\PSeInt\\pseint.exe",
       ["--nouser"],
-      "C:\\Users\\LEITO\\Downloads\\C++\\pruebas_VS_code.psc",
+      "C:\\Users\\LEITO\\Downloads\\$(evil)'s\\pruebas_VS_code.psc",
       "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
       "win32"
     );
     expect(cmd).toBe(
-      '& "C:\\Program Files (x86)\\PSeInt\\pseint.exe" --nouser "C:\\Users\\LEITO\\Downloads\\C++\\pruebas_VS_code.psc"'
+      "& 'C:\\Program Files (x86)\\PSeInt\\pseint.exe' '--nouser' 'C:\\Users\\LEITO\\Downloads\\$(evil)''s\\pruebas_VS_code.psc'"
     );
   });
 
-  it("no antepone '& ' en bash ni cmd.exe", () => {
+  it("escapa con comillas simples en bash y dobles en cmd.exe", () => {
     expect(
       buildRunCommand(
         "/home/josu/.local/bin/pseint",
         ["--nouser"],
-        "/tmp/ejer1.psc",
+        "/tmp/$(whoami)/ejer'1.psc",
         "/bin/bash",
         "linux"
       )
-    ).toBe('"/home/josu/.local/bin/pseint" --nouser "/tmp/ejer1.psc"');
+    ).toBe("'/home/josu/.local/bin/pseint' '--nouser' '/tmp/$(whoami)/ejer'\\''1.psc'");
 
     expect(
       buildRunCommand(
@@ -102,15 +102,15 @@ describe("analyzeBlockDiagnostics", () => {
     expect(analyzeBlockDiagnostics(code)).toEqual([]);
   });
 
-  it("acepta Función/Fin Función y Sub Proceso/Fin SubProceso", () => {
+  it("acepta Función/Fin Función y SubProceso/Fin SubProceso", () => {
     const code = [
       "Función r <- Doble(x)",
       "  r <- x * 2;",
       "Fin Función",
       "",
-      "Sub Proceso Saludar()",
+      "SubProceso Saludar()",
       '  Escribir "Hola";',
-      "Fin Sub Proceso",
+      "Fin SubProceso",
       "",
       "Proceso Principal",
       "  Saludar();",
@@ -120,11 +120,28 @@ describe("analyzeBlockDiagnostics", () => {
     expect(analyzeBlockDiagnostics(code)).toEqual([]);
   });
 
+  it("ignora palabras clave dentro de comentarios multilínea /* ... */", () => {
+    const code = [
+      "Algoritmo ConBloqueComentado",
+      "  /*",
+      "  Si x > 0 Entonces",
+      "    Mientras y < 5 Hacer",
+      "  */",
+      '  Escribir "OK";',
+      "FinAlgoritmo",
+    ].join("\n");
+
+    expect(analyzeBlockDiagnostics(code)).toEqual([]);
+  });
+
   it("reporta bloque sin cerrar y cierre sin apertura", () => {
     const unclosed = "Algoritmo Test\n  Si x > 0 Entonces\nFinAlgoritmo";
     const diags = analyzeBlockDiagnostics(unclosed);
-    expect(diags.length).toBeGreaterThanOrEqual(1);
-    expect(diags[0].message).toContain('Se esperaba cierre para "si"');
+    expect(diags.length).toBeGreaterThanOrEqual(2);
+    expect(diags.some((d) => d.message.includes('Se esperaba cierre para "si"'))).toBe(
+      true
+    );
+    expect(diags.some((d) => d.message.includes('Bloque "si" sin cerrar'))).toBe(true);
 
     const strayCloser = "Fin Algoritmo";
     const strayDiags = analyzeBlockDiagnostics(strayCloser);

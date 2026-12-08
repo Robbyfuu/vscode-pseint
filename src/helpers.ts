@@ -14,6 +14,20 @@ export function isPowerShell(shell: string, platform: NodeJS.Platform): boolean 
   return platform === "win32";
 }
 
+export function quoteShellArg(
+  value: string,
+  shell: string,
+  platform: NodeJS.Platform
+): string {
+  if (isPowerShell(shell, platform)) {
+    return `'${value.replace(/'/g, "''")}'`;
+  }
+  if (platform === "win32") {
+    return `"${value.replace(/"/g, '\\"')}"`;
+  }
+  return `'${value.replace(/'/g, "'\\''")}'`;
+}
+
 export function buildRunCommand(
   pseintPath: string,
   args: string[],
@@ -21,9 +35,10 @@ export function buildRunCommand(
   shell: string,
   platform: NodeJS.Platform
 ): string {
-  const quotedExe = `"${pseintPath}"`;
-  const quotedFile = `"${filePath}"`;
-  const argsPart = args.length > 0 ? ` ${args.join(" ")}` : "";
+  const quotedExe = quoteShellArg(pseintPath, shell, platform);
+  const quotedFile = quoteShellArg(filePath, shell, platform);
+  const quotedArgs = args.map((arg) => quoteShellArg(arg, shell, platform));
+  const argsPart = quotedArgs.length > 0 ? ` ${quotedArgs.join(" ")}` : "";
   const prefix = isPowerShell(shell, platform) ? "& " : "";
   return `${prefix}${quotedExe}${argsPart} ${quotedFile}`;
 }
@@ -33,31 +48,55 @@ export function getClearCommand(platform: NodeJS.Platform): string {
 }
 
 /**
- * Strips single-line `//` comments outside single/double-quoted string literals.
+ * Strips `//` and `/* ... *\/` comments from a line while tracking block-comment
+ * state across lines and ignoring comment markers inside string literals.
  */
-export function stripLineComment(line: string): string {
+export function stripCommentsFromLine(
+  line: string,
+  inBlockComment: boolean
+): { text: string; inBlockComment: boolean } {
   let inSingle = false;
   let inDouble = false;
+  let block = inBlockComment;
+  let result = "";
 
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
-    const prev = i > 0 ? line[i - 1] : "";
+    const next = line[i + 1];
 
+    if (block) {
+      if (ch === "*" && next === "/") {
+        block = false;
+        i++;
+      }
+      continue;
+    }
+
+    const prev = i > 0 ? line[i - 1] : "";
     if (ch === '"' && !inSingle && prev !== "\\") {
       inDouble = !inDouble;
+      result += ch;
     } else if (ch === "'" && !inDouble && prev !== "\\") {
       inSingle = !inSingle;
-    } else if (
-      ch === "/" &&
-      line[i + 1] === "/" &&
-      !inSingle &&
-      !inDouble
-    ) {
-      return line.slice(0, i);
+      result += ch;
+    } else if (!inSingle && !inDouble && ch === "/" && next === "/") {
+      break;
+    } else if (!inSingle && !inDouble && ch === "/" && next === "*") {
+      block = true;
+      i++;
+    } else {
+      result += ch;
     }
   }
 
-  return line;
+  return { text: result, inBlockComment: block };
+}
+
+/**
+ * Strips single-line `//` comments outside single/double-quoted string literals.
+ */
+export function stripLineComment(line: string): string {
+  return stripCommentsFromLine(line, false).text;
 }
 
 function getOpenerForCloser(closer: string): string {
@@ -78,16 +117,19 @@ function getOpenerForCloser(closer: string): string {
 }
 
 const CLOSER_REGEX =
-  /^(fin\s*(?:proceso|algoritmo|funci[oó]n|sub\s*proceso|si|mientras|para|seg[uú]n)|hasta\s*que)\b/;
+  /^(fin\s*(?:proceso|algoritmo|funci[oó]n|subproceso|si|mientras|para|seg[uú]n)|hasta\s*que)\b/;
 
 export function analyzeBlockDiagnostics(text: string): BlockDiagnostic[] {
   const diagnostics: BlockDiagnostic[] = [];
   const lines = text.split(/\r?\n/);
   const blockStack: { keyword: string; line: number }[] = [];
+  let inBlockComment = false;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const withoutComment = stripLineComment(line).trim();
+    const stripped = stripCommentsFromLine(line, inBlockComment);
+    inBlockComment = stripped.inBlockComment;
+    const withoutComment = stripped.text.trim();
     const trimmed = withoutComment.toLowerCase();
 
     if (!trimmed) continue;

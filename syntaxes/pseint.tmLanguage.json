@@ -115,7 +115,7 @@
     },
     "block-end": {
       "name": "keyword.control.end.pseint",
-      "match": "(?i)\\b(Fin\\s*Proceso|Fin\\s*Algoritmo|Fin\\s*Funci[oó]n|Fin\\s*Sub\\s*Proceso)\\b"
+      "match": "(?i)\\b(Fin\\s*Proceso|Fin\\s*Algoritmo|Fin\\s*Funci[oó]n|Fin\\s*SubProceso)\\b"
     },
     "control-conditional": {
       "patterns": [

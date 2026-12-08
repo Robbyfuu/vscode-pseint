@@ -105,6 +105,9 @@ describe("prepareMarkdownSnippet", () => {
   it("mantiene intactas declaraciones de Funcion o SubProceso", () => {
     const fn = "Función r <- Doble(x)\n  r <- x * 2;\nFinFunción";
     expect(prepareMarkdownSnippet(fn)).toBe(fn);
+
+    const sub = 'SubProceso Saludar()\n  Escribir "Hola";\nFinSubProceso';
+    expect(prepareMarkdownSnippet(sub)).toBe(sub);
   });
 
   it("envuelve fragmentos sueltos en Algoritmo Snippet", () => {
@@ -126,10 +129,12 @@ describe("highlightPseintHtml & extendMarkdownIt", () => {
     const code = [
       "// saludo",
       "Algoritmo HolaMundo",
+      "    Limpiar Pantalla",
       "    Definir ok Como Lógico",
       "    ok <- Verdadero",
       "    Si 1 <= 2 Entonces",
-      '        Escribir "Hola Mundo!"',
+      '        Escribir Sin Saltar "Hola Mundo!"',
+      "        Esperar Tecla",
       "    FinSi",
       "FinAlgoritmo",
     ].join("\n");
@@ -137,12 +142,16 @@ describe("highlightPseintHtml & extendMarkdownIt", () => {
     const html = highlightPseintHtml(code);
     expect(html).toContain('<span class="hljs-comment">// saludo</span>');
     expect(html).toContain('<span class="hljs-keyword">Algoritmo</span>');
+    expect(html).toContain('<span class="hljs-keyword">Limpiar Pantalla</span>');
     expect(html).toContain('<span class="hljs-keyword">Definir</span>');
     expect(html).toContain('<span class="hljs-type">Lógico</span>');
     expect(html).toContain('<span class="hljs-literal">Verdadero</span>');
     expect(html).toContain('<span class="hljs-number">1</span>');
     expect(html).toContain("&lt;=");
-    expect(html).toContain('<span class="hljs-built_in">Escribir</span>');
+    expect(html).toContain(
+      '<span class="hljs-built_in">Escribir Sin Saltar</span>'
+    );
+    expect(html).toContain('<span class="hljs-keyword">Esperar Tecla</span>');
     expect(html).toContain(
       '<span class="hljs-string">&quot;Hola Mundo!&quot;</span>'
     );

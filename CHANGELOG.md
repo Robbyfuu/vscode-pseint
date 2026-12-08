@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Ejecución en PowerShell (Windows) ahora incluye el operador `&` antes de rutas entre comillas (resuelve #1).
 - Diagnósticos de bloques ahora reconocen cierres con espacio (`Fin Algoritmo`, `Fin Si`, `Fin Mientras`, `Fin Para`, `Fin Según`, `Fin Proceso`, `Fin Función`, `Fin SubProceso`), `FinSegún` acentuado y comentarios `//` al final de línea.
-- Detección automática en Linux prioriza `bin/pseint` en instalaciones del paquete oficial (`~/.local/share/pseint/bin/pseint`, `~/pseint/bin/pseint`, `/opt/pseint/bin/pseint`).
+- Detección automática en Linux prioriza `bin/pseint` sobre el lanzador raíz en instalaciones del paquete oficial (`~/.local/share/pseint/bin/pseint`, `~/pseint/bin/pseint`, `/opt/pseint/bin/pseint`).
 
 ## [0.6.6] - 2026-04-26
 ### Added
